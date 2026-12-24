@@ -6,7 +6,7 @@ To install it in Claude Code:
 
 ```
 /plugin marketplace add ReInvestWealth/accounting-skills
-/plugin install reinvestwealth-accounting@reinvestwealth
+/plugin install reinvestwealth@reinvestwealth
 ```
 
 ## What the connector can do in your name
