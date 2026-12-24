@@ -1,13 +1,6 @@
 # ReInvestWealth
 
-Accounting skills for books kept in [ReInvestWealth](https://www.reinvestwealth.com), built by CPAs. The plugin includes the ReInvestWealth connector: after installing, connect it and sign in to ReInvestWealth.
-
-To install it in Claude Code:
-
-```
-/plugin marketplace add ReInvestWealth/accounting-skills
-/plugin install reinvestwealth-accounting@reinvestwealth
-```
+Accounting skills for books kept in ReInvestWealth, built by CPAs. The plugin includes the ReInvestWealth connector: after you add the plugin, connect it and sign in to ReInvestWealth.
 
 ## What the connector can do in your name
 

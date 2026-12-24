@@ -5,7 +5,6 @@ license: "MIT"
 compatibility: "Needs the ReInvestWealth accounting MCP server connected to your assistant, with access to the client's business. Read only on financial data. Drafts an email but never sends without explicit approval. Works for Canadian and United States businesses."
 metadata:
   publisher: ReInvestWealth
-  homepage: https://www.reinvestwealth.com/skills
   version: 0.3.0
   writes: none
 ---

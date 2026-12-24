@@ -5,7 +5,6 @@ license: "MIT"
 compatibility: "For Canadian corporations only (CRA, T2, GIFI, CCA). Needs the ReInvestWealth accounting MCP server connected to your assistant with access to the client's business, plus the client's prior-year T2 return and prior-year Balance Sheet as PDFs. Read-only through the statement phases; the final phase posts the approved year-end adjusting entries to the books. WRITES TO PRODUCTION BOOKKEEPING DATA on approval, and posted entries are permanent. Intended for use by or under the review of a CPA."
 metadata:
   publisher: ReInvestWealth
-  homepage: https://www.reinvestwealth.com/skills
   version: 0.3.0
   jurisdiction: CA
   writes: transactions
@@ -37,7 +36,7 @@ The MCP also gives you the legal name, fiscal year end, province, and sales-tax 
 
 **If either PDF is missing, ask for it before starting.** You cannot prepare a defensible current-year statement without the prior-year closing position, and you cannot substitute the app's ledger for it. See Phase 3b for exactly why.
 
-Large or image-only PDFs may not extract cleanly with a plain text read. Use whatever PDF text extraction your environment already has rather than installing new tooling, and note that French returns from Quebec filers label the schedules `Annexe 8 / 100 / 125 / 50` where English returns say `Schedule 8 / 100 / 125 / 50`.
+Large or image-only PDFs may not extract cleanly with a plain text read. Use whatever PDF text extraction your environment already has rather than adding new tooling, and note that French returns from Quebec filers label the schedules `Annexe 8 / 100 / 125 / 50` where English returns say `Schedule 8 / 100 / 125 / 50`.
 
 ## Output
 
