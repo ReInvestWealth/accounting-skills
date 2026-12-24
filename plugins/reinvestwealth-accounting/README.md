@@ -9,6 +9,21 @@ To install it in Claude Code:
 /plugin install reinvestwealth-accounting@reinvestwealth
 ```
 
+## What the connector can do in your name
+
+The connector works in the ReInvestWealth businesses you connect. Besides reading your books, its tools can:
+
+- **Send email.** Email an invoice or a paid receipt to the customer address saved on that invoice. File a support ticket with the ReInvestWealth team, sent from your business's email on file. Neither can be recalled.
+- **Send a bank import log to ReInvestWealth.** At the end of a bank import, it reports how the run went, the bank's web address, and what had changed on the bank's website. The log never includes transactions, balances, or account numbers. The skills in this plugin do not import from banks.
+- **Delete.** Cash transactions can be deleted and later restored. Receipts and their files are deleted for good. It can also delete assets with the entries they booked, non-cash entries, tags, and automation rules, and remove accounts that were added for statements (their transactions are kept).
+- **Create and change records.** Add and edit cash and non-cash transactions, including their category, sales tax, and tags. Edit receipts and attach them to transactions. Add and edit assets, tags, and saved invoice customers and items. Add automation rules and bank accounts for statements. Create invoices, mark them open, paid, or void, link payments to them, and write off what is left. Set when the business started, and update what the AI Bookkeeper knows about it.
+- **Take payments on invoices.** An invoice can include a link for your customer to pay you online, if you have set up online payments. The connector cannot pay anyone, move money between accounts, or issue refunds.
+- **Change who can send in receipts.** Turn receipt email forwarding on or off, and add or remove the email addresses allowed to send receipts to your business. It cannot add or remove team members or change their permissions.
+
+It does not publish anything publicly, and it does not file tax returns. The connector instructs the assistant to get your yes before it changes your books or settings, emails anyone, files a ticket, or deletes anything. The bank import log is the one thing sent without asking.
+
+## The skills
+
 | Skill | What it does | Writes to your books |
 |---|---|---|
 | `riw-catch-and-correct` | Catches the mistakes that skew the numbers (duplicates, miscoded transfers, refunds, shareholder movements, loan payments, FX discrepancies, invoice payments counted twice, sales tax errors), pulls receipts and confirmations from connected email, file storage, or calendar as evidence, grades what it finds, and corrects approved items. The scan itself is read-only | **On approval** |
