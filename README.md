@@ -38,7 +38,7 @@ The year-end pair is country specific: `riw-prepare-financials-ca` is built arou
 
 ```
 /plugin marketplace add ReInvestWealth/accounting-skills
-/plugin install reinvestwealth-accounting@reinvestwealth
+/plugin install reinvestwealth@reinvestwealth
 /plugin install reinvestwealth-bank-import@reinvestwealth
 ```
 
