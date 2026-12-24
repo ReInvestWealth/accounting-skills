@@ -5,7 +5,6 @@ license: "MIT"
 compatibility: "Needs the ReInvestWealth accounting MCP server connected to your assistant. Also uses, read-only and only when present, other connected sources (email, file storage, calendar) to corroborate findings; none are required. The scan is read-only; applying fixes needs write access and WRITES TO PRODUCTION BOOKKEEPING DATA. Built for owners as well as accountants and bookkeepers. Sales tax checks are Canada specific; everything else applies in Canada and the United States."
 metadata:
   publisher: ReInvestWealth
-  homepage: https://www.reinvestwealth.com/skills
   version: 0.4.0
   writes: transactions
   risk: medium

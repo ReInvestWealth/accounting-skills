@@ -5,7 +5,6 @@ license: "MIT"
 compatibility: "US corporations only (IRS, Form 1120 or 1120-S, including LLCs taxed as corporations). Requires the ReInvestWealth accounting MCP server with access to the client's business, plus the prior-year federal return (with depreciation schedule) and prior-year Balance Sheet as PDFs. Read-only through the statement phases; the final phase posts approved year-end adjusting entries. WRITES TO PRODUCTION BOOKKEEPING DATA on approval; posted entries are permanent. For use by or under the review of a CPA."
 metadata:
   publisher: ReInvestWealth
-  homepage: https://www.reinvestwealth.com/skills
   version: 0.3.0
   jurisdiction: US
   writes: transactions
@@ -39,7 +38,7 @@ The MCP also gives you the legal name, fiscal year end, and state, so intake nee
 
 **Small-corporation exception:** a corporation under the receipts-and-assets threshold may have filed with Schedule L blank. If the prior return has no Schedule L, the prior-year Balance Sheet and the depreciation schedule carry the opening position on their own; both become mandatory, and you note the exception on the Cover tab.
 
-Large or image-only PDFs may not extract cleanly with a plain text read. Use whatever PDF text extraction your environment already has rather than installing new tooling.
+Large or image-only PDFs may not extract cleanly with a plain text read. Use whatever PDF text extraction your environment already has rather than adding new tooling.
 
 ## Output
 

@@ -5,7 +5,6 @@ license: "MIT"
 compatibility: "Needs the ReInvestWealth accounting MCP server connected to your assistant, with access to at least one business, and ideally 12 or more months of history so the comparisons mean something. Read only, no writes. Sales tax lines are Canada specific; everything else applies in Canada and the United States."
 metadata:
   publisher: ReInvestWealth
-  homepage: https://www.reinvestwealth.com/skills
   version: 0.3.0
   writes: none
 ---
