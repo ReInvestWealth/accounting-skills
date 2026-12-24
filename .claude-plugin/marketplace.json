@@ -11,7 +11,7 @@
   "plugins": [
     {
       "name": "reinvestwealth",
-      "source": "./plugins/reinvestwealth-accounting",
+      "source": "./plugins/reinvestwealth",
       "displayName": "ReInvestWealth",
       "description": "The MCP Server for Accounting, with ready-made skills built by CPAs: bookkeeping cleanup, weekly and monthly reviews, cash-flow forecasts, financing packages, year-end financials, AR and AP, and history migration.",
       "version": "0.6.4",
