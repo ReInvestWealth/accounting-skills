@@ -1,12 +1,12 @@
 ---
 name: "riw-catch-and-correct"
-description: "Catch and correct bookkeeping errors in ReInvestWealth: scan for duplicate transactions, one-sided or miscoded transfers, misfiled refunds, owner and shareholder movements, miscategorized loan payments, currency and FX discrepancies, category drift, direction anomalies, stale categories, and sales tax errors, then grade the books and report what it found. When email, file storage, or calendar are connected, it hunts receipts and confirmations to settle ambiguous findings. Optionally fixes approved items by recategorizing rows, pairing transfer legs, or soft-deleting confirmed duplicates. The scan is read-only; nothing changes without explicit approval. Use when someone asks to catch and correct errors, check the books, find mistakes, clean up the books, fix miscategorized transactions, hunt duplicates, review sales tax coding, or make sure the books are right before a filing, a year end, or a decision. For a business-level month in review, use riw-monthly-health-check instead."
+description: "Catch and correct bookkeeping errors in ReInvestWealth: scan for duplicate transactions, one-sided or miscoded transfers, misfiled refunds, owner and shareholder movements, miscategorized loan payments, currency and FX discrepancies, category drift, direction anomalies, stale categories, invoice payments counted twice, and sales tax errors, then grade the books and report what it found. When email, file storage, or calendar are connected, it hunts receipts and confirmations to settle ambiguous findings. Optionally fixes approved items by recategorizing rows, pairing transfer legs, or soft-deleting confirmed duplicates. The scan is read-only; nothing changes without explicit approval. Use when someone asks to catch and correct errors, check the books, find mistakes, clean up the books, fix miscategorized transactions, hunt duplicates, review sales tax coding, or make sure the books are right before a filing, a year end, or a decision. For a business-level month in review, use riw-monthly-health-check instead."
 license: "MIT"
 compatibility: "Needs the ReInvestWealth accounting MCP server connected to your assistant. Also uses, read-only and only when present, other connected sources (email, file storage, calendar) to corroborate findings; none are required. The scan is read-only; applying fixes needs write access and WRITES TO PRODUCTION BOOKKEEPING DATA. Built for owners as well as accountants and bookkeepers. Sales tax checks are Canada specific; everything else applies in Canada and the United States."
 metadata:
   publisher: ReInvestWealth
   homepage: https://www.reinvestwealth.com/skills
-  version: 0.3.0
+  version: 0.4.0
   writes: transactions
   risk: medium
 ---
@@ -24,7 +24,7 @@ A plain "check my books" request means half one. Do not treat it as permission f
 
 ## Read this before you touch anything
 
-The scan is read-only. **The correct pass writes to production bookkeeping data**, and the app protects the audit trail: a removal is a **soft delete** (the record stays, disappears from lists and reports unless explicitly requested, and can be restored), and a posted transaction's amount and date cannot be changed after it is created. One more thing is irreversible in the other direction: **setting a row's category, tax, or tag permanently marks it human-decided, which stops the AI bookkeeper from ever recategorizing that row again.** A broad recategorization pass converts that slice of the books to manual forever, so say so in the review before applying one.
+The scan is read-only. **The correct pass writes to production bookkeeping data**, and the app protects the audit trail: a removal is a **soft delete** (the record stays, disappears from lists and reports unless explicitly requested, and can be restored), and a posted transaction's amount and date cannot be changed after it is created. One more thing is irreversible in the other direction: **setting a row's category, tax, or tag, or renaming it, permanently marks it human-decided, which stops the AI bookkeeper from ever recategorizing that row again.** A broad recategorization pass converts that slice of the books to manual forever, so say so in the review before applying one.
 
 So the correct pass follows the same protocol as every writing skill here:
 
@@ -42,15 +42,22 @@ So the correct pass follows the same protocol as every writing skill here:
 
 ## What a fix can be
 
-The app is a transaction-only ledger: every entry lives in a real bank or card account, the category is the other side of the entry, and there are no journal entries. That limits fixes to exactly five moves:
+The ledger holds two kinds of entry. A **transaction** lives in a bank, card, or cash account, and its category is the other side of the entry. A **non-cash entry**, which the app shows as a journal entry, has no account: it is a set of debit and credit lines that balance. Amortization, accruals, and, on accrual basis, invoice revenue are booked this way.
+
+**The checks below are for transactions.** Leave non-cash entries out of the duplicate, transfer, and direction checks: they have no account and no money direction, so they would only produce false findings. If one looks wrong, tier it Ask.
+
+Fixes come down to these moves:
 
 - **Recategorize** an existing row (and correct its sales tax at the same time, since tax rides on the row; tax is set by naming the taxes, and the app computes every rate and amount).
 - **Soft-delete** a row that should not exist, such as a confirmed duplicate. The record stays and can be **restored**, which is also this skill's undo for its own mistaken deletions.
 - **Post a new entry**, mainly the missing leg of an interfund-transfer pair.
-- **Rename or annotate** a row, which is the one edit that does NOT mark it human-decided.
+- **Link a deposit to the invoice it pays**, on accrual basis only (check 7). It can be unlinked.
+- **Annotate** a row with a note, which is the one edit that does NOT mark it human-decided. Renaming one is also possible, but does mark it.
 - **Ask.** Anything that needs an amount or a date changed is a soft delete plus a fresh entry, and anything ambiguous is a query, not a write.
 
-Categories come from the app's chart of accounts, **fetched fresh at the start of every run**. Never invent one, and never copy a code off an existing transaction, which may carry a stale value.
+Categories come from the app's chart of accounts, **fetched fresh at the start of every run**. Never invent one, never use one marked reserved, and never copy a code off an existing transaction, which may carry a stale value.
+
+**Some rows belong to a feature and refuse these moves:** a deposit linked to an invoice, an asset's purchase or sale, and entries the app booked itself. Report what is wrong and name the invoice or the asset to change instead. Never delete and re-create a row to get around it.
 
 Sign convention, for every direction test below: one convention for every account type, **positive is money into the business, negative is money out**. Sign is direction, not classification: a positive amount on an expense category is a refund reducing that expense, not income. Confirm against a known transaction before relying on it at scale.
 
@@ -80,7 +87,7 @@ A cross-currency pair that does not net to zero can be real bank FX, the spread 
 - **Dumping grounds.** Rows sitting in other expense or other revenue beyond a handful, which usually marks low-confidence imports nobody revisited. Tier Ask, batched into one mapping table.
 - **Misfiled refunds.** Money in from a merchant the books otherwise pay, sitting in a revenue category, is usually a refund that belongs back in the expense category it reverses. With the original charge found, tier Fix with that pair as evidence; without it, tier Ask.
 - **Owner and shareholder movements.** Money moving to or from the owner coded as ordinary revenue or expense when the chart carries shareholder categories (such as due to shareholder). Tier Ask, always: whether a row was a draw, a contribution, or a reimbursement is the owner's call, consistent with check 6.
-- **Loan payments.** Repayment rows sitting in an ordinary expense category. The four moves above do not include splitting a row, so anything that would need a principal-and-interest split is a question; tier Ask with the chart's actual options listed.
+- **Loan payments.** Repayment rows sitting in an ordinary expense category. None of the moves above splits a row, so anything that would need a principal-and-interest split is a question; tier Ask with the chart's actual options listed.
 - **Direction anomalies.** Revenue categories on money-out rows and expense categories on money-in rows, excluding matched refund pairs (same counterparty, opposite direction, close in time). Tier Ask: the amount and date are immutable, so if the direction is genuinely wrong the row came in wrong and needs a human decision, not a recategorization.
 - **Stale categories.** Rows whose category no longer matches the fresh chart of accounts. Tier Fix, mapped to the current chart.
 
@@ -102,6 +109,15 @@ Also scan opening-balance entries whose notes name an expected clearing transact
 
 Possible personal or mixed-use spending, unusual spikes against the account's own history, and revenue or expense lines that changed sign month over month. These are questions about the business, not mechanical errors. Tier Flag, always; this skill never decides what was personal.
 
+### 7. Invoice payments (accrual basis only)
+
+Skip this group for a business on cash basis; the company profile says which it is. On accrual basis the app counts an invoice as revenue on its invoice date, so the deposit that pays it must be **linked** to the invoice. A deposit booked as revenue instead counts the same sale, and its sales tax, twice. **Invoices from before the business switched are different:** their revenue counts when they are paid, so a deposit booked as revenue for one of those is right, not a finding.
+
+- **Flagged deposits.** The app marks deposits that may pay an open invoice. List every one.
+- **Deposits the app never looks at.** It does not match rows typed in or added through a connection, and does not flag them either. Compare those with the unpaid invoices yourself. Skip rows in an account named as an accrual ledger: `riw-ar-ap-recon` posts those, and they are not deposits.
+
+Tier Fix when the amount matches what the invoice still owes and the customer's name or the invoice number is in the row, with no other invoice that fits. Otherwise tier Ask. The fix is the link, which also moves the deposit out of revenue and takes its sales tax off. Never recategorize the row by hand to get there. If the review shows a deposit linked to the wrong invoice, unlink it first.
+
 ---
 
 ## Evidence beyond the books
@@ -119,14 +135,14 @@ Use those sources to settle findings, never to browse. For an Ask-tier finding, 
 
 ## Phases
 
-1. **Scope.** Confirm the business, the period, and whether any part of it is filed or locked. Note which outside evidence sources are connected. Default to the current fiscal year when the user does not say.
-2. **Read.** Fetch the chart of accounts fresh, the sales-tax registration, and every transaction in scope, **explicitly asking for deleted rows to be included** (the connection hides soft-deleted rows by default) so prior removals are not re-proposed. The uncategorized backlog can be pulled directly with an uncategorized-only listing; reads page at up to 50 rows per call with a cursor, so a full-period pull is many pages.
+1. **Scope.** Confirm the business, the period, its accounting basis, and whether any part of it is filed or locked. Note which outside evidence sources are connected. Default to the current fiscal year when the user does not say.
+2. **Read.** Fetch the chart of accounts fresh, the sales-tax registration, and every transaction in scope, **explicitly asking for deleted rows to be included** (the connection hides soft-deleted rows by default) so prior removals are not re-proposed. On accrual basis, also read the unpaid invoices and the flagged deposits. The uncategorized backlog can be pulled directly with an uncategorized-only listing; reads page at up to 50 rows per call with a cursor, so a full-period pull is many pages.
 3. **Detect.** Run every check in code. Every number in a finding comes from computation, not from eyeballing rows.
 4. **Corroborate.** For Ask-tier findings, search whatever outside sources are connected (per Evidence beyond the books) and attach what turns up. Retier only what the evidence genuinely decides.
 5. **Report.** Deliver the diagnostic report (format below). If the user only asked for a check, **stop here.**
 6. **Build the fix list**, when fixes are wanted: one row per proposed change with the transaction, the issue, current versus proposed category and tax, the tier, and the evidence. Ask-tier items go in a batched question round first; their answers turn into fix rows or get dropped.
 7. **Review and approve.** Blocking, per the protocol above.
-8. **Apply.** Recategorizations in batches (the connection takes up to 250 rows per call and reports per-row success and failure; rows in locked periods come back as failures with reasons); each deletion and each transfer pair as its own unit, verified before moving on. **Never blind-retry a create**: writes apply on the first call with no idempotency layer, so a retry can double-post. Name every new entry with an uppercase prefix identifying this cleanup and a one-sentence note saying why it exists.
+8. **Apply.** Recategorizations in batches (the connection takes up to 250 rows per call and reports per-row success and failure; rows in locked periods come back as failures with reasons); each deletion, each transfer pair, and each invoice link as its own unit, verified before moving on. **Never blind-retry a create**: writes apply on the first call with no idempotency layer, so a retry can double-post. Name every new entry with an uppercase prefix identifying this cleanup and a one-sentence note saying why it exists.
 9. **Verify.** Re-read from live data, re-run the checks the fixes touched, and show the grade moving. Any fix that did not land as planned gets reported, never papered over.
 
 ---
@@ -148,6 +164,7 @@ One page, written for the owner even when an accountant runs it:
 - **Requiring descriptions to match when hunting duplicates.** They differ between systems.
 - **Deleting a recurrence as a duplicate.** Check the series pattern first.
 - **Mass-recategorizing without saying it silences the AI bookkeeper on those rows.** Human-decided is permanent; put it in the review.
+- **Treating non-cash entries as duplicates or one-sided transfers.** They have no account by design.
 - **Recategorizing one transfer leg without its pair.** Pairs move together or not at all.
 - **Leaving old sales tax on a row recategorized to interfund.** The tax comes off with the reclass.
 - **Computing or hardcoding a tax rate yourself.** Name the taxes on the row; the app computes the amounts. Verify afterward.

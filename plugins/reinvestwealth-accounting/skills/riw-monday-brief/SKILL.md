@@ -6,7 +6,7 @@ compatibility: "Needs the ReInvestWealth accounting MCP server connected to your
 metadata:
   publisher: ReInvestWealth
   homepage: https://www.reinvestwealth.com/skills
-  version: 0.2.0
+  version: 0.3.0
   writes: none
 ---
 
@@ -23,9 +23,10 @@ The reader is a business owner, not an accountant. They have five minutes. Every
 ## The hard rules
 
 1. **Never invent or estimate a number.** If the data is not there, the page says "not available" and why. A plausible wrong number in a Monday brief gets acted on, which is worse than a gap.
-2. **Cash comes from the connected account balances the app reports**, never from summing transactions yourself. Summing a transaction-only ledger gives you a movement, not a balance.
+2. **Cash comes from the connected account balances the app reports**, never from summing transactions yourself. Summing transactions gives you a movement, not a balance.
 3. **Always print the freshness of the cash figures.** The app reports it per bank connection (per institution, not per account), and it can be missing; a custom statement-upload account has no sync time at all. A cash figure from a feed that last synced five days ago is the single most dangerous thing on this page: if any connection is more than 3 days stale, or its update time is unknown, the brief says so above the cash number, not in a footnote.
 4. **Revenue and expenses are net of sales tax.** GST/HST/PST/QST collected is a liability, not income; recoverable input credits are an asset, not an expense. Pull the before-tax figures so the page ties to the app's own Profit & Loss. If you are unsure which the data gives you, prove it against the app's P&L for the same dates before publishing anything.
+   - **The P&L is not only cash.** It includes non-cash entries, such as a year's amortization or an accrual. On **accrual basis** it also counts a sale on the invoice date, not when the money arrives. The company profile says which basis the business is on. On accrual basis, write "Sales (invoiced)" so nobody reads it as money received, and name any large non-cash entry that moved the week.
 5. **No projections on this page.** Cash you expect, invoices you expect to land, next quarter: all of that belongs to `riw-cash-flow-forecast`. This page is what happened and what is true right now.
 6. **No tax advice.** You may state a filing date and an amount the app has calculated. You may not advise on treatment, deductibility, or planning. Point at a CPA for that.
 7. **Three actions. Not two, not five.** The discipline is the product. A list of nine things gets none of them done.
@@ -41,11 +42,11 @@ Ask the server for these. Names differ by version, so go by what the data is:
 | The business list, and which one is in scope | Scoping, and the name on the page |
 | Connected accounts: name, type, currency, current balance | The cash block |
 | Bank connections: institution, health, last update time | The staleness warning |
-| The dashboard summary: cash by currency, window revenue and expenses | A cross-check on the cash and weekly blocks in one call |
+| The dashboard summary: cash by currency, window revenue and expenses | A cross-check on the cash block in one call. Its revenue and expenses are always cash figures, so they differ from the P&L in a week with non-cash entries, and on accrual basis. That is not an error |
 | Transactions for the last 8 weeks, with category, amount before tax, date, and whether categorized or pending | Last week's numbers, the trailing average |
 | An uncategorized-only transaction listing | The backlog count, directly (it carries a truncation marker when older uncategorized rows may exist beyond the scan window; say so if set) |
 | Profit and Loss for last week and for the trailing 4 weeks | Tie-out for the numbers above |
-| Invoices with status, amount, customer, issue date, and due date if present | The money-owed block |
+| Unpaid invoices: status, total, **amount still owed**, customer, issue date, due date if present, and whether the invoice is awaiting its deposit | The money-owed block |
 | Pending sales tax returns with due dates and amounts (Canada) | Deadlines feeding the three actions |
 
 If the business has more than one entity and the user did not say which, ask once, list them, and stop. Do not brief all of them at once unless asked, and if asked, produce one page each. Transaction reads page at up to 50 rows per call with a cursor, so the 8-week pull is several pages; plan for it.
@@ -62,9 +63,9 @@ Confirm which business you are briefing, and get its home jurisdiction and curre
 
 Pull everything in the table above in as few calls as you can. Then run these checks **before you write a word of the page**:
 
-- Last week's revenue and expenses from the transaction data match the app's P&L for the same dates. If they do not, you are almost certainly summing tax-inclusive amounts. Fix that first.
+- Last week's revenue and expenses from the transaction data match the app's P&L for the same dates. Count both kinds of row: transactions, and the revenue and expense lines of non-cash entries. If they still do not match, you are almost certainly summing tax-inclusive amounts. Fix that first.
 - Each account's balance came from the app, and you checked each institution's connection health and last-update time.
-- The invoice list is open invoices only. Draft, paid, void, and uncollectible are out of the money-owed number. Say the count of drafts separately if there are any, because unsent drafts are a real and very common leak.
+- The money-owed number counts only what is still owed on unpaid invoices, never their full totals: a partly paid invoice counts for the rest. Draft, paid, void, refunded, and uncollectible are out. Say the count of drafts separately if there are any, because unsent drafts are a real and very common leak.
 
 If a check fails, do not publish a brief with a caveat. Find the cause, and if you cannot, say plainly which block you could not produce.
 
@@ -74,11 +75,13 @@ If a check fails, do not publish a brief with a caveat. Find the cause, and if y
 
 **2. Last week.** Sales, spending, and the difference. Beside each, two comparisons: the week before, and the trailing 4-week average. **Both matter, and the average matters more.** One quiet week in a micro business is noise; two weeks below average is a trend. Say which of the two the reader should care about this week.
 
-Also name the biggest single expense of the week and the biggest single sale, with the merchant or customer. Owners recognize names faster than totals, and it is how they catch a mistake.
+Also name the biggest single expense of the week and the biggest single sale, with the merchant or customer, from real transactions or invoices, not from a non-cash entry. Owners recognize names faster than totals, and it is how they catch a mistake.
 
-**3. Money owed to you.** Total open invoices, count, and the oldest one with its age in days and the customer name.
+**3. Money owed to you.** Total still owed, count, and the oldest one with its age in days and the customer name.
 
-Be careful and be honest here: ReInvestWealth invoice statuses are draft, open, paid, void, and uncollectible. There is **no overdue flag**. So:
+**Put invoices awaiting their deposit on their own line.** The customer has paid and the money has not been matched to the invoice yet, so never suggest chasing one. A failed online payment is still owed, and is worth naming.
+
+Be careful and be honest here: no invoice status says "overdue". So:
 - If invoices carry a due date, "overdue" means due date before today. Say that is the basis.
 - If they do not, do not say "overdue" at all. Say "open, oldest is N days since it was issued" and use age since issue.
 
@@ -93,7 +96,8 @@ This is the part that earns the page. Rank candidates by **money at stake, times
 Good candidates, roughly in the order they usually win:
 
 - A filing or remittance due inside 14 days, with the amount.
-- The oldest or largest open invoice, named, with what to do about it.
+- The oldest or largest unpaid invoice, named, with what to do about it.
+- On accrual basis, deposits the app has flagged as possible invoice payments: until each is matched to its invoice, the sale may be counted twice.
 - A categorization backlog big enough to move the reported numbers.
 - An unusual expense worth a look: a new recurring charge, a duplicate, an amount well outside the merchant's normal range.
 - A bank feed that has not synced in days, because every number above depends on it.
@@ -125,5 +129,6 @@ Close with a single line naming what would make next week's brief sharper, if an
 - **Trailing seven days instead of the completed week.** Makes week-over-week comparisons meaningless and quietly double-counts a day.
 - **Treating a stale feed as cash.** State the sync time, always.
 - **Counting draft invoices as money owed.** They have not been sent. Report them separately, as an action.
+- **Chasing an invoice that is awaiting its deposit.** The customer already paid.
 - **Averaging away the story.** If one large sale is most of the week's revenue, say that. An owner reading a healthy average when the pipeline is one customer deep is being misled by arithmetic.
 - **Padding to three actions.** See Phase 4.

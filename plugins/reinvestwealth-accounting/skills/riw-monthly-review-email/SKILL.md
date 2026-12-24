@@ -6,7 +6,7 @@ compatibility: "Needs the ReInvestWealth accounting MCP server connected to your
 metadata:
   publisher: ReInvestWealth
   homepage: https://www.reinvestwealth.com/skills
-  version: 0.2.0
+  version: 0.3.0
   writes: none
 ---
 
@@ -29,7 +29,7 @@ An owner can also run this on their own books. The framing below assumes a bookk
 ## The hard rules
 
 1. **The report is clean numbers only.** Discussion, tax talking points, data-quality questions, and any personal note belong in the **email**, never printed on the report. The report is the thing they keep; the email is the conversation.
-2. **The Profit and Loss is net of sales tax.** Tax collected is a liability, recoverable input credits are an asset. Neither is income or expense. This is what makes the report tie to the app's own Profit and Loss report. If your figures do not tie, suspect tax-inclusive amounts before anything else.
+2. **The Profit and Loss is net of sales tax.** Tax collected is a liability, recoverable input credits are an asset. Neither is income or expense. This is what makes the report tie to the app's own Profit and Loss report. It also includes non-cash entries, such as amortization or an accrual, and on **accrual basis** it counts a sale on its invoice date. If your figures do not tie, check for tax-inclusive amounts first, then for non-cash entries you left out.
 3. **For the shareholder or owner account, show the movement, never a balance.** Report what moved this period and list the individual entries. A stated balance implies you verified an opening position, and unless you have actually established that from a filed return or prior-period statements, you have not. Talk about what moved.
 4. **This is compilation-basis bookkeeping. It is not an audit and not tax advice.** Every tax point is framed as "for our call" or "your accountant confirms". The disclaimer stays on the report.
 5. **Never send anything until the user explicitly approves it**, and never to an address that did not come from the confirmed business contact. See Phase 5.
@@ -50,7 +50,7 @@ An owner can also run this on their own books. The framing below assumes a bookk
 
 ## What you need from the MCP
 
-Profit and Loss for the target month and the two before it; the transaction detail behind those months with categories and before-tax amounts (reads page at up to 50 rows per call with a cursor, so three months is several pages); the shareholder or owner account entries for the period; the month's sales-tax report (Canada); the count and value of uncategorized or pending transactions (an uncategorized-only listing exists and answers this directly); and the business profile with its jurisdiction and currency. The profile carries no contact email, which is why the recipient is an input.
+Profit and Loss for the target month and the two before it; the transaction detail behind those months, non-cash entries included, with categories and before-tax amounts (reads page at up to 50 rows per call with a cursor, so three months is several pages); the shareholder or owner account entries for the period; the month's sales-tax report (Canada); the count and value of uncategorized or pending transactions (an uncategorized-only listing exists and answers this directly); and the business profile with its jurisdiction, currency, and accounting basis. The profile carries no contact email, which is why the recipient is an input.
 
 ---
 
@@ -66,16 +66,16 @@ Pull the three months. Compute, all net of sales tax:
 
 - Revenue, total expenses, and net profit for each of the three months, plus the month-over-month direction.
 - Expenses grouped into plain-language captions **by the underlying account code, not by category label.** Two labels that map to the same code are one line on the report. This is what stops a cosmetic split in the category list from showing up as two near-identical rows.
-- The largest expense buckets for the month, biggest first.
+- The largest expense buckets for the month, biggest first. If a non-cash entry is most of one, such as a year's amortization booked in one month, say so in the email in plain words, so the client does not read it as spending.
 - The shareholder or owner account: the period movement and every individual entry behind it.
 - Sales tax collected against input credits for the month, and the net position (Canada).
-- A short list of data-quality questions: uncategorized, low confidence, still pending. These feed the **email only**.
+- A short list of data-quality questions: uncategorized, low confidence, still pending, and, on accrual basis, deposits the app has flagged as possible invoice payments. These feed the **email only**.
 
 ## Phase 3: Check the numbers before anyone sees them
 
 This is a summary, not an audit, but never send a figure you have not sanity-checked:
 
-- The month's revenue matches the app's Profit and Loss for the same dates. If not, suspect tax-inclusive versus before-tax amounts first.
+- The month's revenue matches the app's Profit and Loss for the same dates. If not, suspect tax-inclusive versus before-tax amounts first, then missing non-cash entries.
 - Revenue, total expenses, and net are internally consistent, and the three-month total equals the sum of the three months.
 - The direction of the shareholder or owner movement reads correctly against the listed entries: money drawn out versus money contributed. Getting this backwards is the most embarrassing error available here, so read the entries and confirm the sign makes sense in words.
 - Sales tax: collected reads positive, input credits positive, net sensible for the jurisdiction and the registrations that actually apply.
@@ -114,6 +114,7 @@ Never auto-send. Never send to an address the user has not confirmed. A new edit
 ## Traps
 
 - **Tax-inclusive amounts in the Profit and Loss.** Overstates revenue and expenses, and will not tie to the app.
+- **Calling sales "money received" on accrual basis.** They count from the invoice date, paid or not.
 - **Stating a shareholder balance.** Show the movement.
 - **Shareholder direction backwards.** Read the entries and say it in words before you print it.
 - **Two lines for one account code.** Group by code, not label.

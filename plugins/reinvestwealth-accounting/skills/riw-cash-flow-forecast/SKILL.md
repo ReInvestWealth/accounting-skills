@@ -6,7 +6,7 @@ compatibility: "Needs the ReInvestWealth accounting MCP server connected to your
 metadata:
   publisher: ReInvestWealth
   homepage: https://www.reinvestwealth.com/skills
-  version: 0.2.0
+  version: 0.3.0
   writes: none
 ---
 
@@ -58,14 +58,18 @@ A business can end the quarter comfortable and still miss payroll in week six. A
 |---|---|
 | Connected accounts: balance, currency | The starting position |
 | Bank connections: institution, health, last update time | The staleness check on the starting position |
-| Transactions for the last 6 to 12 months, with category, before-tax amount, date, merchant | Recurring-cost detection, payroll cadence, seasonality |
-| Open invoices: amount, customer, issue date, due date if present | Expected inflows |
+| Transactions for the last 6 to 12 months, **cash only**, with category, before-tax amount, date, merchant | Recurring-cost detection, payroll cadence, seasonality |
+| Unpaid invoices: amount still owed, customer, issue date, due date if present, and whether the invoice is awaiting its deposit | Expected inflows |
 | Pending sales tax returns with due dates and amounts (Canada) | Known outflows with hard dates |
-| Profit and Loss for recent months | Sanity check on the run rate |
+| The app's cash summary for recent months | Sanity check on the run rate. Do not use the Profit and Loss for this: it includes non-cash entries and, on accrual basis, sales not yet paid |
 
 Transaction reads page at up to 50 rows per call with a cursor, so a 6-to-12-month pull is many pages; plan for it.
 
-**Note what does not exist:** ReInvestWealth has no accounts-payable subledger, so there is no list of bills to pay. Upcoming outflows have to be **derived from recurring transaction history plus known tax dates**. Say this in the assumptions. Do not imply you read a bills list, and do not silently treat the absence of bills as the absence of outflows. Invoices also carry **no payment date**: status, issue date, and due date are all the connection reports, so a per-customer collection lag cannot be computed from invoice records alone (see Phase 2 for the fallbacks).
+**Note what does not exist:** ReInvestWealth has no accounts-payable subledger, so there is no list of bills to pay. Upcoming outflows have to be **derived from recurring transaction history plus known tax dates**. Say this in the assumptions. Do not imply you read a bills list, and do not silently treat the absence of bills as the absence of outflows.
+
+**Leave non-cash entries out of everything here.** Amortization, accruals, and similar bookings (the app shows them as journal entries) move no money, so they are never an inflow, an outflow, or a recurring cost.
+
+**When invoices were paid** depends on the accounting basis, which the company profile shows. On **accrual basis**, each invoice's detail lists the deposits that paid it, with dates, so a customer's real payment lag can be worked out. On **cash basis** an invoice carries no payment date, so it cannot be read off the invoice (see Phase 2 for the fallbacks).
 
 ---
 
@@ -79,11 +83,13 @@ Confirm the currency and the jurisdiction. For a business with accounts in more 
 
 ## Phase 2: Expected inflows
 
-Start from open invoices only. Draft invoices are not inflows, they are unsent. Paid, void, and uncollectible are out.
+Start from unpaid invoices only, at the **amount still owed**, not the full total. Draft invoices are not inflows, they are unsent. Paid, void, refunded, and uncollectible are out.
+
+**An invoice awaiting its deposit needs a check first.** The customer has paid, but the app has not matched the money to the invoice. Look for the deposit in the transactions: if it is already in the bank, it is in the starting cash, so counting the invoice too would count it twice. If it has not landed, put it in the first bucket with no haircut.
 
 Then decide the timing, in this order of preference:
 
-1. **The customer's own payment history, if it can actually be established.** Invoice records carry no payment date, so a per-customer lag cannot be read off the invoices. Two honest sources exist: the user telling you how each major customer pays, or matching past paid invoices to their bank deposits by amount and customer within the pulled transactions. Use a matched or stated lag where you have one, print it per customer, and say where it came from. Never present an inferred lag as recorded fact.
+1. **The customer's own payment history, if it can actually be established.** On accrual basis, take it from the dates of the deposits linked to that customer's paid invoices. Invoices from before the switch to accrual may have none. On cash basis, two honest sources exist: the user telling you how each major customer pays, or matching past paid invoices to their bank deposits by amount and customer within the pulled transactions. Use a linked, matched, or stated lag where you have one, print it per customer, and say where it came from. Never present an inferred lag as recorded fact.
 2. **The due date**, if invoices carry one and no lag was established.
 3. **A stated default** if neither exists. Say what you used and that it is a default.
 
@@ -156,6 +162,8 @@ If the forecast shows a crunch, close with the levers visible **in their own num
 - **Presenting month 18 with the same confidence as week 3.** Confidence declines with distance and the page has to show it.
 - **Assuming due dates hold.** Use the customer's actual payment history when you have it.
 - **Counting draft invoices as inflows.** They have not been sent.
+- **Counting an invoice whose money is already in the bank.** Check the ones awaiting a deposit.
+- **Forecasting a non-cash entry**, such as amortization, as an outflow.
 - **Averaging a drifting subscription price.** Use the latest amount.
 - **Missing an annual renewal** inside the window.
 - **Treating "no bills list" as "no bills".** There is no AP subledger. Derive outflows and say that you did.

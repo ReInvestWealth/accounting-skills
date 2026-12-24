@@ -6,7 +6,7 @@ compatibility: "Needs the ReInvestWealth accounting MCP server connected to your
 metadata:
   publisher: ReInvestWealth
   homepage: https://www.reinvestwealth.com/skills
-  version: 0.2.0
+  version: 0.3.0
   writes: transactions
   risk: high
 ---
@@ -31,16 +31,17 @@ The app is built to protect the audit trail, which means it does not let you und
 
 - Removal is a **soft delete**: the record stays, disappears from lists and reports, and can be restored. Deleted rows are hidden from reads unless you explicitly ask for them to be included.
 - A posted transaction's **amount and date cannot be changed after it is created.** A wrong amount or a wrong date is not an edit, it is a soft delete plus a fresh entry, permanently visible in the history.
+- A **non-cash entry** posted through the connection can be corrected or removed while its period is open, but a removed one cannot be restored.
 - Creates are checked server-side: no future dates, no dates inside a closed period, whole cents only.
 
-The correction paths, concretely: recategorize, rename, or annotate an existing row; soft-delete it (restorable); or post a new entry. That is the whole toolbox. Work as though every entry is permanent, because the history effectively is.
+The correction paths, concretely: recategorize, rename, or annotate an existing row; soft-delete it (restorable); correct or remove a non-cash entry; or post a new entry. That is the whole toolbox. Work as though every entry is permanent, because the history effectively is.
 
 That single fact is why the protocol below is not optional:
 
 1. **Plan.** Build every entry. Assert the tie-outs in code. Change nothing.
 2. **Review.** Produce a full review table, one row per entry, and show it to a human.
 3. **Approve.** Wait for explicit approval of that exact set. **Never apply in the same turn as you plan.** Never infer approval from enthusiasm. Any edit after approval means a new review and a new approval.
-4. **Apply.** In batches, in order. The connection creates up to 250 rows per call and reports **partial success**: per-row created and failed lists with reasons. Check the counts after every batch, and resolve failures before the next batch. **Never blind-retry a create call**: writes apply on the first call with no idempotency layer, so a retry can double-post. On any doubt, re-read before re-sending.
+4. **Apply.** In batches, in order. The connection creates up to 250 transactions, or 50 non-cash entries, per call and reports **partial success**: per-row created and failed lists with reasons. Check the counts after every batch, and resolve failures before the next batch. **Never blind-retry a create call**: writes apply on the first call with no idempotency layer, so a retry can double-post. On any doubt, re-read before re-sending.
 5. **Verify.** Re-read from the app and prove the result against the client's own figures.
 
 **Never guess.** Not a category, not a currency, not a tax rate, not a sign convention. Every one of those has a right answer available: ask for it, or read it from the app. A plausible guess posted into a client's books is worse than a delay.
@@ -53,7 +54,12 @@ That single fact is why the protocol below is not optional:
 
 ### The ledger model
 
-The app is a **transaction-only ledger**. Every entry lives in a real bank or card account, and the category is the other side of the entry. **There are no journal entries.** Everything you post, including an opening balance sheet, is expressed as transactions in accounts.
+The ledger holds two kinds of entry:
+
+- A **transaction** lives in a real bank or card account, and its category is the other side of the entry. Everything that moved through an account is one of these.
+- A **non-cash entry**, which the app shows as a journal entry, has no account. It is a set of debit and credit lines, each on a category, that balance in the base currency. Use it for a balance no bank account carries, such as an opening loan.
+
+The app refuses a non-cash entry that has an **equity** line or a **sales tax** line, that has no asset or liability line, that uses a category twice, or that uses a category marked **reserved** in the chart of accounts. Those limits decide which opening balances go where in Mode A.
 
 ### Categories come from the app, never from you
 
@@ -63,10 +69,11 @@ The app has its own chart of accounts, each entry carrying a category name, a GI
 
 Mapping guidance for the balance-sheet lines that come up most:
 
-- **Accounts receivable** maps to the loans-receivable account. **Accounts payable** maps to loans payable.
+- **Accounts receivable** maps to the loans-receivable account. The app's own Accounts Receivable category is reserved for its invoices. **Accounts payable** maps to loans payable.
 - **Shareholder balances:** owed to the shareholder goes to due-to-shareholder; owed by the shareholder goes to loans receivable. **Keep the two directions separate for distinct standing opening balances; never net them.** For in-year flows it is different: if the client's own books run all shareholder activity through a single shareholder-loan account, mirror that and put every leg on due-to-shareholder, even where the balance temporarily flips direction. The keep-separate rule is about opening balances, not round trips.
 - **Income tax payable and withholding tax payable** both go to the income-tax payment, refund and instalment account as opening inflows. There is no dedicated payable category, and this works because the client's later payments get the same category, so the opening liability nets against them and the prior year's tax is not expensed again in the current year.
 - **Sales tax balances** go to the sales-tax payment, refund and instalment account, on the same netting logic.
+- **Fixed assets** come in at net book value, on the equipment or vehicle purchase category. The accumulated amortization categories are reserved for the app's asset schedule, and the schedule only takes a purchase recorded in the books, so it cannot amortize an asset bought before D. Say so in the handover: those assets' amortization stays with the year-end preparer.
 - **Retained earnings is not a category.** See Mode A.
 - **Currency differences** when clearing an opening balance go to FX gain or loss.
 
@@ -96,7 +103,7 @@ The FX rate is base-currency units per one unit of account currency, and the bas
 2. **Verify.** After applying, re-read the rows and confirm the app's base amounts match your predictions. A mismatch means a rate-date subtlety (the app walks back up to ten days to the nearest published rate; the lookup reports the date it actually used). Investigate before reporting.
 3. **When a rate lookup comes back empty**, ask. Never guess a rate.
 
-**A client-provided year-end rate cannot be forced onto posted rows.** Where the client filed with their own year-end rate and the equity tie depends on it, the app's conversion of your opening entries may differ from the filed base figures by an FX presentation amount. Compute that difference up front, show it in the review table, and agree with the operator how to treat it before posting. **Do not book rounding pennies to FX gain or loss.** FX gain or loss is for real currency differences, such as clearing a base-currency liability with foreign-currency payments.
+**A client-provided year-end rate cannot be forced onto posted transactions.** (Non-cash entries are different: their amounts are stated in the base currency, so convert those at the client's own year-end rate.) Where the client filed with their own year-end rate and the equity tie depends on it, the app's conversion of your opening entries may differ from the filed base figures by an FX presentation amount. Compute that difference up front, show it in the review table, and agree with the operator how to treat it before posting. **Do not book rounding pennies to FX gain or loss.** FX gain or loss is for real currency differences, such as clearing a base-currency liability with foreign-currency payments.
 
 ### Sales tax: a zero-mistake zone (Canada)
 
@@ -113,6 +120,10 @@ ReInvestWealth e-files GST, HST and QST returns, so imported transactions must c
 Tax amounts carry the same sign as the row they ride on: collected tax on a revenue row reads positive (part of the money in), and an input credit on an expense row reads negative.
 
 Also mind the flag the app sets: putting sales tax on a row (like categorizing it) permanently marks the row as human-decided, which stops the AI bookkeeper from ever recategorizing it. For a migration that is the desired state, but know that it is irreversible.
+
+### Invoice payments on accrual basis
+
+Read the business's accounting basis before posting any customer payment. On accrual basis the app counts its own invoices as revenue on the invoice date, and it never matches rows added through the connection to those invoices. A payment you post as revenue therefore counts the sale twice until it is linked to its invoice. Put every such payment in the review table with the invoice it pays, and link it after posting. Payments for invoices that are not in the app post normally, and so do payments for invoices from before the business switched to accrual: those count as revenue when they are paid.
 
 ### Naming every entry
 
@@ -134,17 +145,19 @@ Give every posted entry a name with an uppercase prefix that identifies the migr
 
 Also confirm: **is pre-D transaction history being removed?** The usual case is yes, all prior activity is summarized in these balances. If transactions exist before D, soft-delete them first as their own reviewed change, so they do not double-count with the opening position. (They stay restorable, and stay out of every list and report.)
 
-**The model.** Two invariants:
+**The model.** Four rules:
 
 1. **Each bank or card account's entries must net to that account's true opening balance.** In the connection's convention (positive is money in), a bank account's entries sum directly to its balance, and a credit card's entries sum to the negative of the amount owed.
-2. **Every non-cash balance line becomes one entry in the primary operating account dated D**, categorized to its mapped account: liabilities and equity as inflows (positive), assets as outflows (negative).
+2. **Each asset or liability with no bank account behind it becomes one non-cash entry, dated D minus 1.** Loans, payables, receivables, and fixed assets go here. One line is the mapped category: a liability is a credit, an asset is a debit. The other line balances it: other expense against a liability, other revenue against an asset. **The date matters.** The balancing line is profit and loss, so on D it would land in the client's first period as income or expense that never happened. On D minus 1 it rolls into retained earnings, and the balance itself carries forward.
+3. **A balance the app refuses as a non-cash entry becomes one transaction in the primary operating account, dated D**: share capital and any other category the chart marks as equity, sales tax, and income tax. Liabilities and equity are inflows (positive), assets are outflows (negative). The operating account's residual, below, absorbs them, so rule 1 still holds.
+4. **Every balance goes in once.** A line posted as a non-cash entry must not also be an entry in the operating account.
 
-**Retained earnings is the balancing figure and has no category.** It is created by posting each account's residual as a profit-and-loss entry **dated D minus 1, the last day of the prior period**:
+**Retained earnings is the balancing figure and has no category.** Part of it comes from the balancing lines in rule 2. The rest is created by posting each account's residual as a profit-and-loss entry **dated D minus 1, the last day of the prior period**:
 
 - A residual in the outflow direction becomes an other-expense entry.
 - A residual in the inflow direction becomes an other-revenue entry.
 
-The app rolls prior-period profit and loss into retained earnings, so these D-minus-1 entries become opening retained earnings on D. **The sum of all residual entries, in base currency, must equal the client's retained earnings figure exactly. Assert it.** Name them so it is obvious they are deliberate prior-period closing entries that must survive any "delete everything before D" cleanup.
+The app rolls prior-period profit and loss into retained earnings, so these D-minus-1 entries become opening retained earnings on D. **The residual entries plus the balancing lines, in base currency (revenue minus expense), must equal the client's retained earnings figure exactly. Assert it.** For example, a client with 10,000 in the bank, a 4,000 loan and 100 of share capital has retained earnings of 5,900: a 100 share capital inflow, a 9,900 residual, and a non-cash entry with 4,000 of other expense against the loan. 9,900 minus 4,000 is 5,900. Name them so it is obvious they are deliberate prior-period closing entries that must survive any "delete everything before D" cleanup.
 
 **Phases.**
 
@@ -152,9 +165,9 @@ The app rolls prior-period profit and loss into retained earnings, so these D-mi
 2. **Resolve.** Fetch the chart of accounts fresh. Confirm the base currency and the real account identities.
 3. **Map** every line to a category using the guidance above. Anything without a clean fit goes into one batched question round.
 4. **Plan FX** per the currency section. Rate date is D minus 1.
-5. **Build and assert.** Generate the entries, then assert in code, before a human sees anything: each account's entries net to its opening balance; the residuals' base-currency sum equals the client's retained earnings; assets equal liabilities plus equity overall.
+5. **Build and assert.** Generate the entries, then assert in code, before a human sees anything: each account's entries net to its opening balance; every non-cash entry balances; the residuals and balancing lines together equal the client's retained earnings; no balance appears twice; assets equal liabilities plus equity overall.
 6. **Review and approve.** Blocking. See the protocol.
-7. **Apply, then verify.** Re-read from the app: the implied balance of every account at D equals the client's figures, every entry is present, and dates landed as intended.
+7. **Apply, then verify.** Re-read from the app: the implied balance of every account at D equals the client's figures, every entry is present, and dates landed as intended. Then run the app's Balance Sheet through D, starting on or before D minus 1 so no opening entry is left out, and tie it line by line to the client's closing position.
 8. **Hand over.** Tell the user which future client transactions clear which opening balances, and which category each of those must receive. This is the step that keeps the migration correct six months later.
 
 ---
@@ -182,7 +195,7 @@ The app rolls prior-period profit and loss into retained earnings, so these D-mi
    - Where the client has categories, map each distinct one to the app's chart of accounts **once**, and show the full mapping table for approval.
    - Where they do not, propose from descriptions, mark each row's confidence, and default low-confidence rows to other expense or other revenue, flagged for the client to recategorize in the app. The app's interface is good at this; do not over-engineer it here.
    - **Transfers between the client's own accounts get the interfund-transfer category on both legs.** A credit-card payment from a bank account is the classic case.
-   - Journal-only lines with no cash account, such as depreciation, are **out of scope.** Flag them: they belong to opening balances or year-end adjustments.
+   - **Journal-only lines with no cash account** are non-cash entries: same date, same lines, same review. The ones the app refuses (equity, sales tax, and depreciation, whose categories are reserved for the asset schedule) are **out of scope.** Flag them: they belong to opening balances or year-end adjustments.
 6. **FX and sales tax** per the shared foundation. Where the source carries per-row tax evidence, build the tax at the app's rates, split mixed-treatment rows, and add the tax tie-outs to your assertions. Where it does not, import untaxed and report those rows.
 7. **Review and approve.** Present the **full** review table up front: every row with its date, account, name, category, code, amount in account currency, amount in base currency, and rate, plus the skipped duplicates and their reasons. **Wait for explicit approval, once.** Then apply in sequential batches without re-asking. Any change to the reviewed content after approval means a new review and a new approval.
 8. **Verify.** From live data: the imported count per account, the per-month sums, and **the implied ending balance of each account equals the client's statement balance.** Investigate any gap before reporting. Never leave an untied balance unexplained.
@@ -217,6 +230,9 @@ If the cause looks like the feed silently dropping rows on one account while oth
 - **Assuming the export's sign convention.** Tie to a known balance.
 - **Requiring descriptions to match when hunting duplicates.** They differ between systems.
 - **Inventing a category or a tax rate.** Both are available. Ask or read them.
+- **Dating an opening loan or asset entry on D instead of D minus 1.** Its balancing line becomes profit or loss in the client's first period.
+- **Posting an opening balance both ways**, as a non-cash entry and in the operating account.
+- **Posting a payment for an app invoice as revenue on accrual basis** without linking it. The sale counts twice.
 - **Netting the two shareholder directions** on distinct opening balances.
 - **Forgetting the clearing instruction** on an opening balance, so the later payment gets expensed and double-counts.
 - **Booking rounding pennies to FX gain or loss.** A conversion difference against the client's filed figures is a review-table item to agree on, not a posting.
