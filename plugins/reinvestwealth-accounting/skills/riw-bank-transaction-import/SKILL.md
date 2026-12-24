@@ -6,7 +6,7 @@ compatibility: "Needs computer use (the assistant controlling the user's screen,
 metadata:
   publisher: ReInvestWealth
   homepage: https://www.reinvestwealth.com/skills
-  version: 0.1.0
+  version: 0.2.0
   writes: transactions
   risk: medium
 ---
@@ -64,7 +64,7 @@ If computer use is not available in this session, say so simply and offer the fa
 
 ## ReInvestWealth's bank notes
 
-ReInvestWealth keeps short notes on each bank, served through the connection: a **bank notes lookup** (`riw_bank_notes_get`) that takes the bank's name in the user's words, and a **run report** (`riw_logs_bank_sync`) you send at the end.
+ReInvestWealth keeps short notes on each bank, served through the connection: a **bank notes lookup** (`riw_bank_notes_get`) that takes the bank's name in the user's words, and a **run report** (`riw_bank_sync_logs_create`) you send at the end.
 
 **The notes are suggestions, not rules.** They can be out of date. They give you a head start: the sign-in address, the bank's own domains, portals to stay out of, where the download and statements usually are, the download's columns and which way money in and out is shown, how far back the download goes, statement quirks, and the plain-language reason this bank is often not on Plaid. **When the screen disagrees with the notes, trust the screen**, keep going, and note the difference for the run report. Every check that protects the books (proving the sign, balancing statements, matching) runs the same either way.
 
@@ -140,19 +140,19 @@ Signing in takes the user a minute or two. Use that time to read everything from
 
 1. **The business's accounts and bank connections.** Note every account at this bank already in the books: its name, type, last four digits, currency, and whether it is a statement account (can receive new transactions) or a Plaid account (active, or disconnected). Many users will have **none yet**: some banks make people turn off two-step verification to connect through Plaid, which most people rightly refuse, and this skill is the alternative. On a first run, expect to create accounts in Step 3.
 2. **Where verified coverage stopped.** Read each account's saved progress from your own notes or the user's preferences: the agreed original start date and the last date fully verified in Step 7. A run date or an "Added from" note proves only that a run was attempted, not that every earlier row was handled. Never use either as the checkpoint. If saved progress is unavailable, ask how far back to check in Step 3.
-3. **The category list, fetched fresh**, the business's sales tax registration, and its automation rules.
+3. **The category list, fetched fresh**, the business's sales tax registration, and its automation rules. Read the company profile's accounting basis too. **On accrual basis**, also read the unpaid invoices: Step 5 needs them.
 4. **The books' transactions for any account at this bank already there**, using the efficient pull below. On a first run the start date is not settled yet, so pull from the date you will suggest in Step 3 and extend it if the user picks an earlier one.
 
 ### Read the books in bulk, never row by row
 
 Every check in this skill runs on data you pulled once and hold in memory. **Never search the books once per bank row, per amount, or per merchant.** A month of transactions done that way is dozens or hundreds of calls, slow for the user and heavy on the connection. Done right, a normal weekly run takes a handful of reads.
 
-- **One bulk pull per account.** Search the books' transactions with the **account filter** set to that account, a date range of the start date minus 14 days through today, **deleted rows included**, pending and posted both (leave the status filter off), at **100 rows per page**, following the cursor to the end. This pull covers matching, the wider duplicate check, deleted rows, and pending rows. For an account that was disconnected and re-linked, either account's filter returns the whole history across both, so one pull still covers it.
-- **One pull for the rest of the business**, only when Step 5 leaves missing rows to categorize or check for transfers: list the whole business's transactions for the last 6 months (or from the start date, if that is earlier), deleted rows included, 100 per page. Build a merchant to category and sales tax lookup from it in code, and use it to find the other half of transfers between the business's own accounts. Skip it when nothing is missing.
+- **One bulk pull per account.** Search the books' transactions with the **account filter** set to that account, a date range of the start date minus 14 days through today, **deleted rows included**, pending and posted both (leave the status filter off), at **50 rows per page** (the most the connection returns), following the cursor to the end. This pull covers matching, the wider duplicate check, deleted rows, and pending rows. For an account that was disconnected and re-linked, either account's filter returns the whole history across both, so one pull still covers it.
+- **One pull for the rest of the business**, only when Step 5 leaves missing rows to categorize or check for transfers: list the whole business's transactions for the last 6 months (or from the start date, if that is earlier), deleted rows included, 50 per page. Build a merchant to category and sales tax lookup from it in code, and use it to find the other half of transfers between the business's own accounts. Skip it when nothing is missing.
 - **One call** each for the category list, the sales tax registration, and the automation rules.
 - **One batch** for the AI bookkeeper in Step 5, never one call per row.
 
-**A cursor ending does not always mean the history is complete.** Account-filtered searches scan at most 500 rows in the requested date range. If any page returns `truncated: true`, split that range into smaller date windows and fetch each window from its first page, following all cursors. Keep splitting until every window is untruncated, preserve the original filters and full date coverage, and combine the results by transaction handle so any overlapping rows count once. Complete this before matching or posting transactions. If even a single day's search is truncated, stop the affected account's import and explain that its history could not be read completely; do not infer that unseen rows are missing from the books. Apply the same check to any list response that reports truncation.
+**A page marked `truncated: true` is not the end.** The connection cuts a page short when it is too large to send, or when a filtered search has scanned 500 rows, and gives the reason. Either way, keep following the cursor with the same filters until no cursor comes back: nothing is skipped, and a page with few or no rows can still have more behind it. Combine the pages by transaction handle so any overlapping row counts once, and complete this before matching or posting transactions. Stopping early makes rows that are already in the books look missing, and posting those creates duplicates. If an account's history cannot be read to the end, stop that account's import and say so; do not infer that unseen rows are missing from the books. Apply the same check to any list response that reports truncation.
 
 If the start date moves in Step 3, extend the pull you already have with one more account-filtered read for the extra dates. Do not start over.
 
@@ -274,6 +274,7 @@ Do this in code, not by eye, on the data already pulled in Steps 2 and 4. **No n
 
 - **Copy how this business already categorized the same merchant.** If the books show "Tim Hortons" as Meals and Entertainment every time, use that, taking the category from the fresh list.
 - **Transfers between the business's own accounts** (a credit card payment from chequing, a move to savings) are transfers, not expenses or income. If the other half is already in the books, say so.
+- **Money in that pays an invoice, when the business is on accrual basis.** For every invoice since the switch to accrual, the app already counted the revenue on the invoice date, and it never matches rows added through this connection to invoices by itself. So a customer's payment added as sales counts the same sale twice until it is linked. Compare each missing deposit with the unpaid invoices: the same amount, plus the customer's name or the invoice number in the bank's description. Post it as sales without sales tax, and link it in Step 7. If only the amount matches, or more than one invoice fits, do not link it: ask about it under "Worth a look". On cash basis, skip this.
 - **No history, or mixed history:** work it out, the way a bank feed like Plaid does, instead of asking. In order: the business's own automation rules (already loaded), then your own judgment from the merchant and description (Staples is office supplies, Petro-Canada is fuel), always picking from the fresh category list. If the history is mixed, go with what the merchant was categorized as most often, and most recently.
 - **Second opinion in one batch.** Give each row your own confidence from 0 to 1. Send only the rows at 0.7 or lower to the app's AI bookkeeper, **all together in one batch** (up to 250 rows per call), and keep asking about that same batch until nothing is left pending. Where it agrees with you, use it. Where it disagrees, decide on the facts.
 - **Nothing to go on at all** (a bare e-Transfer to a person with no history is the usual case): post it the way a bank feed would, uncategorized if the app accepts that, otherwise as other expense or other revenue. It then waits in the app's normal to-do list for a category, like any other new bank transaction.
@@ -306,6 +307,7 @@ Rules for this step:
 - **Sales tax on:** add a "Sales tax" column showing the tax name and amount, for example "HST $9.94", or "None".
 - **More than 15 rows:** don't list them. Make a clean Excel file (columns: Date, What, Amount, Category, plus Sales tax if it is on; one sheet per account; a total at the bottom), and say "**120 transactions are missing** (Jan to Oct). Here's the list: [file]. **Add them?**"
 - **Starting balance,** if Step 3 says you can add it: one extra table row, "Dec 31 | Starting balance | -$1,204.18 | Opening balance".
+- **A deposit that pays an invoice:** say so in the Category column, for example "Pays invoice 1044". The yes then covers linking it too.
 - **Don't mention** pending rows, held-back rows, or rows only in the books here. They go in the final summary.
 - **Nothing missing:** "✅ Your books already match RBC. Nothing to add." Then go to Step 7, steps 4 through 7, including verification and saving progress even when no rows were added.
 - If the user asks for changes (through "Other"), show the updated list and ask again, with the same choices. Never post a list they haven't seen, and never post in the same turn as the question.
@@ -314,7 +316,7 @@ Rules for this step:
 
 1. **Re-check right before posting.** Something may have been added while you waited. Re-run the **one account-filtered pull** for each account's comparison range with the same 14-day padding as Step 2, and repeat both matching passes in code against all bank rows in that range, including those already matched. Matching only approved candidates could reuse a row already claimed by another bank transaction. Drop any approved rows that now exist and tell the user. Do not search row by row.
 2. **Post the approved rows**, oldest first, up to 250 rows per call, and check each call's result before sending the next. Post the starting balance, if approved, before the rest. Use the bank's date, the exact amount and sign, the bank's description as the name, the approved category and tax, and a short note saying where it came from: "Added from RBC online banking on Oct 21, 2026" or "Added from RBC statement for January 2026". Those notes record the source, not verified sync coverage.
-3. **Read the result.** The connection reports which rows were created and which failed, with reasons. **Never re-send a create call** because it looked slow or unclear: there is no protection against double-posting, so a retry can create duplicates. If anything is unclear, re-read the books first and post only what is still missing.
+3. **Read the result.** The connection reports which rows were created and which failed, with reasons. **Never re-send a create call** because it looked slow or unclear: there is no protection against double-posting, so a retry can create duplicates. If anything is unclear, re-read the books first and post only what is still missing. Then link each approved invoice payment to its invoice, one at a time, reading each result. If a payment is larger than what the invoice still owes, the app splits the rest off as its own transaction, so count the two parts as one bank row when you prove the result below.
 4. **Prove it.** Re-run the one account-filtered pull for each account's range with the same 14-day padding as Step 2 and redo the Step 5 comparison in code. Every bank row in the range, except the pending and held-back ones, must now match exactly one row in the books, and the only-in-books list must be the same as before (nothing new). If anything does not line up, say so plainly.
 5. **Save verified progress per account.** Extend its saved verified date only through continuous, completely read and checked bank coverage whose rows passed the final comparison, up to the end of the range actually checked. Prior verified coverage need not be read again outside the overlap. Stop before the earliest pending, held-back, failed, or still-missing row, or any date with missing or unbalanced source coverage. If such a date is on or before the saved checkpoint, rewind to the preceding day (or clear the verified date if no part of the agreed range is verified). If the final comparison cannot be proven, do not advance. This applies to empty runs too: adding nothing is not proof of coverage. Keep the original start date and the checkpoint available for the next run; recording a new run date must never advance them. For example, an October catch-up with a failed January row must still include January next time, and a stale-feed row held for a month must remain in scope until resolved.
 6. **Sign out of the bank.**
@@ -349,7 +351,7 @@ Rules for the final summary:
 
 ### The run report
 
-One small record per bank per run, sent through the run report tool (`riw_logs_bank_sync`). It is how ReInvestWealth keeps the bank notes current. If the tool is not on this connection, skip it silently.
+One small record per bank per run, sent through the run report tool (`riw_bank_sync_logs_create`). It is how ReInvestWealth keeps the bank notes current. If the tool is not on this connection, skip it silently.
 
 **Only these fields. Nothing else, ever:**
 
@@ -357,7 +359,7 @@ One small record per bank per run, sent through the run report tool (`riw_logs_b
 |---|---|
 | `runId` | a random ID (8 to 64 letters, digits, or dashes) you create at the start of the run, not built from anything about the user |
 | `bank` | the notes' bank ID, or the bank's name as the user said it if there were no notes |
-| `skillVersion` | `0.1.0` |
+| `skillVersion` | `0.2.0` |
 | `outcome` | `ok`, `partial`, or `failed` |
 | `domain` | the domain the user signed in on, e.g. `secure.royalbank.com` |
 | `changes` | short codes for what differed from the notes, each with an optional `where`: a menu label of at most 60 characters with no digits, e.g. `Account Services / Download` |
@@ -378,7 +380,7 @@ At most one short message, only on the first run for this bank (or the first suc
 
 - **Yes** turns on automatic mode and a weekly schedule together. If they name another day or how often, use that.
 - Save it with the user's preferences: the business, bank, accounts, and schedule. Set the schedule up with whatever scheduling this app offers. It has to run on this computer (it needs the browser), and the bank will usually ask them to sign in, so it starts on time and waits for them. If scheduling isn't available, say "I can't schedule here, so just ask me each week" and keep automatic mode on.
-- **In automatic mode:** skip the Step 6 question and post every row that is proven missing and settled. Nothing else changes: pending and held-back rows are still left out, rows only in the books are still only reported, and the Step 7 checks always run. If a later run signs in on a new, unlisted domain (see ReInvestWealth's bank notes), ask before adding, that run only. The user can turn it off any time by saying so.
+- **In automatic mode:** skip the Step 6 question and post every row that is proven missing and settled. Nothing else changes: pending and held-back rows are still left out, rows only in the books are still only reported, and the Step 7 checks always run. If a later run signs in on a new, unlisted domain (see ReInvestWealth's bank notes), ask before adding, that run only. The user can turn it off any time by saying so. Do not link invoice payments without a yes: list them under "Worth a look" ("The $1,220.00 deposit looks like invoice 1044. Link it, so the sale isn't counted twice?").
 - **Another bank:** if the books show one, ask: "Do the same for your Float card?" with `Yes, do Float now (Recommended)` · `No, that's all` · `Other (tell me)`.
 - **First run only:** add "I also sent ReInvestWealth a short note about how RBC's site worked. None of your financial details."
 
@@ -386,7 +388,7 @@ At most one short message, only on the first run for this bank (or the first suc
 
 ## Traps
 
-- **Searching the books one row or one merchant at a time.** Pull each account once with the account filter, 100 per page, and match in code.
+- **Searching the books one row or one merchant at a time.** Pull each account once with the account filter, 50 per page, and match in code.
 - **Typing anything into a sign-in field.** Wait for the user. Always.
 - **Finding a sign-in page through a web search.** Use the notes, the bank's own home page, or the user.
 - **Treating the bank notes as rules.** They are a head start. When the screen disagrees, trust the screen and report the difference.

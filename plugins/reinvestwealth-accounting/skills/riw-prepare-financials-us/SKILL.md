@@ -6,7 +6,7 @@ compatibility: "US corporations only (IRS, Form 1120 or 1120-S, including LLCs t
 metadata:
   publisher: ReInvestWealth
   homepage: https://www.reinvestwealth.com/skills
-  version: 0.2.0
+  version: 0.3.0
   jurisdiction: US
   writes: transactions
 ---
@@ -123,7 +123,7 @@ Extract:
 - Capital stock and any additional paid-in capital.
 - **The depreciation schedule:** for every asset, the cost, method, convention, prior Section 179 or bonus taken, accumulated depreciation, and remaining basis. This is the most error-prone hand-off in the whole engagement. Do it asset by asset.
 
-**Anchor every opening balance to the filed return and the prior-year statements, never to the app's ledger.** The app does not book the tax preparer's year-end depreciation entry, so the ledger's carried-forward **retained earnings and accumulated depreciation run behind the filed return by the cumulative depreciation claimed to date.** This is expected, not an error. Take opening retained earnings, capital stock, accumulated depreciation, and per-asset basis from the return, then book the current-year depreciation so the statements carry the correct depreciated position.
+**Anchor every opening balance to the filed return and the prior-year statements, never to the app's ledger.** The app never receives the tax preparer's year-end entries. Unless depreciation was booked from its asset schedule, the ledger's carried-forward **retained earnings and accumulated depreciation run behind the filed return by the cumulative depreciation claimed to date.** This is expected, not an error. Where depreciation was booked in the app, it is the app's own calculation and can still differ from what the return claimed. Take opening retained earnings, capital stock, accumulated depreciation, and per-asset basis from the return, then book the current-year depreciation so the statements carry the correct depreciated position.
 
 ### 3c. The current-year ledger
 
@@ -137,10 +137,12 @@ Pull the general ledger for the fiscal year through the MCP, then:
 
 **Sales tax: the app does not manage US sales tax**, so there is no sales-tax layer in the figures and nothing is netted for you. Ask whether the client collects state or local sales tax at all; many service businesses do not, and then there is nothing to do. If they do collect it, find where it landed in the books, make sure collected tax is sitting in a liability and **not inside revenue**, and tie the payable to what was actually remitted. Unlike a VAT, there are no input credits on purchases: sales tax the business pays on its own expenses simply stays in the expense.
 
+**List what the app has already booked for the year.** The ledger can already hold non-cash entries, which the app shows as journal entries: depreciation from its asset schedule, disposals, and, for a business on accrual basis, each customer invoice's revenue on its invoice date. Check the accounting basis in the company profile, the non-cash entries for the year, and the asset schedule, and carry that list into Phases 4 and 5. **Never propose an adjusting entry for something already booked**: the app's Profit and Loss and Balance Sheet already include it, so a second entry counts it twice.
+
 Also expect:
 
-- **Every transaction sits in a bank or card account.** Manually created transactions land in a manual cash account. **Do not assume a manual-cash entry is real cash.** Classify each as either cash or a shareholder-account movement (owner-funded payments, personal-account transfers, reimbursements) per Phase 4, reclassify with an adjusting entry, and log the reasoning.
-- **Sign convention:** every amount you read through the connection is shown from the business's point of view, for every account type: **positive is money in, negative is money out** (an expense reads negative). Sign is direction, not classification: a positive amount on an expense category is a refund. Confirm against a known transaction rather than assuming.
+- **Every cash transaction sits in a bank or card account**, and a non-cash entry sits in none. Manually created transactions land in a manual cash account. **Do not assume a manual-cash entry is real cash.** Classify each as either cash or a shareholder-account movement (owner-funded payments, personal-account transfers, reimbursements) per Phase 4, reclassify with an adjusting entry, and log the reasoning.
+- **Sign convention:** every amount you read through the connection is shown from the business's point of view, for every account type: **positive is money in, negative is money out** (an expense reads negative). Sign is direction, not classification: a positive amount on an expense category is a refund. Confirm against a known transaction rather than assuming. Non-cash entries come back as debit and credit lines instead.
 - **Excluded and post-year-end rows:** soft-deleted transactions are hidden unless you explicitly ask for them to be included, and expect transactions dated after the year end because the new fiscal year is already accumulating.
 
 ## Phase 4: Deep-dive review
@@ -161,7 +163,7 @@ At minimum, work through:
 - **Payroll.** Wages, payroll tax payable, W-2 and Form 941/940 reasonableness, employer portions.
 - **Expense categorization.** Material miscoded items, meals flagged for the 50% treatment and entertainment flagged as nondeductible, personal-use portions.
 - **Related party.** Intercompany loans, management fees.
-- **Accruals and prepaids.** Obviously missing year-end accruals such as accounting fees or interest; prepaid amounts to defer. Keep them consistent with the basis note.
+- **Accruals and prepaids.** Obviously missing year-end accruals such as accounting fees or interest; prepaid amounts to defer. Keep them consistent with the basis note. On accrual basis, customer invoices raised in the app are already accrued; do not accrue them again.
 - **Duplicates and anomalies.** Duplicate transactions, round-number estimates, postings dated outside the year.
 
 For every issue, add a Query Log entry: ID, account, issue, why it matters, question for the client, status, resolution.
@@ -174,7 +176,7 @@ Do not proceed until the trial balance balances and all blocking queries are res
 
 1. **Additions and disposals.** Record the **placed-in-service date** of each addition: it drives the convention and any first-year treatment, and disposals need proceeds. Present a short additions and disposals detail, one row each: date, description, amount. A short list, not a fixed-asset register. A missing date is `[NEEDS INPUT]` and a question, never a guess.
 2. **Build the depreciation continuity per asset:** carry every existing asset forward on the exact method, convention, and life the prior-year schedule used. For additions, apply MACRS for the current year as the rules stand for this specific tax year (verify, do not assume, including the mid-quarter convention check when additions bunch late in the year). **Where an election is open on a new asset, Section 179 or bonus, propose a treatment, flag it, and let the preparer decide; the election is theirs, not yours.** Disposals come out at cost and accumulated depreciation, with the gain or loss computed against remaining basis and flagged for the return preparer without advising.
-3. **Depreciation expense equals the schedule.** Post it.
+3. **Depreciation expense equals the schedule.** Post it. If the app already booked depreciation for the year, the adjustment is only the difference between the two.
 4. **Other adjusting entries** from Phase 4: accruals, prepaids, reclasses, distribution reclass, shareholder reclass. Each gets a working-paper reference and a one-line rationale.
 5. **Roll the adjusted trial balance:** opening, plus ledger activity, plus adjustments. Re-confirm debits equal credits.
 
@@ -243,28 +245,47 @@ The standard: a CPA opening this cold can follow any number on the statements do
 
 ## Phase 10: Post the adjustments to the books
 
-The engagement so far has left the app's ledger where Phase 3b found it: right on cash activity, but without the year-end entries. Closing the loop means posting the Phase 5 adjustments, the current-year depreciation, the accruals and prepaids, the reclasses (including any distribution reclass), and any approved corrections from Phase 4, into ReInvestWealth. This is what closes the gap Phase 3b describes: from here on the ledger's retained earnings and accumulated depreciation carry the filed position forward, and next year's engagement finds a ledger that ties to the return instead of running behind it.
+The engagement so far has left the app's ledger where Phase 3b found it: right on cash activity, but without the year-end entries. Closing the loop means posting the Phase 5 adjustments, the current-year depreciation, the accruals and prepaids, the reclasses (including any distribution reclass), and any approved corrections from Phase 4, into ReInvestWealth. This is what closes the gap Phase 3b describes: from here on the ledger carries the filed position forward, and next year's engagement finds a ledger that ties to the return instead of running behind it. Depreciation is the one part that cannot always be posted; see below.
 
 **This phase writes to production bookkeeping data, and it runs only on its own explicit approval.** The Phase 5 sign-off approved the adjustments as statement figures; posting them to the books is a separate decision. If the user declines, that is a fine outcome: note in the handover that the adjustments live only in the workbook, and next year's engagement will meet the Phase 3b gap again.
 
-**How the app takes an adjustment.** The app is a transaction-only ledger: every entry lives in a bank, card, or manual account, the category is the other side of the entry, and there are no journal entries. Removal is a **soft delete** (the record stays, hidden from reads unless requested, and restorable), and a posted transaction's amount and date cannot be changed after it is created. The write paths are exactly: recategorize, rename, or annotate an existing row; soft-delete it; or post a new entry (created entries take no future dates, no dates in a closed period, and whole cents only). Work as though every write is permanent, because the history effectively is. Express each adjustment in the ledger's own terms:
+**How the app takes an adjustment.** The ledger holds two kinds of entry:
 
-- **A reclass of an existing row is a recategorization** of that row, never a new entry. Recategorizing permanently marks the row human-decided, which stops the AI bookkeeper from recategorizing it again; for a year-end reclass that is the desired state.
+- A **cash transaction** lives in a bank, card, or cash account, and its category is the other side of the entry.
+- A **non-cash entry**, which the app shows as a journal entry, has no account. It is a set of debit and credit lines, each on a category, that balance in the base currency.
+
+Neither can be dated in the future or in a closed period, and both take whole cents only. A posted cash transaction's amount and date cannot be changed: the fix is a **soft delete** (the record stays, hidden from reads unless requested, and restorable) plus a fresh one. A non-cash entry posted here can be corrected or removed while its period is open, but a removed one cannot be restored. Work as though every write is permanent. Express each adjustment in the ledger's own terms:
+
+- **A reclass of an existing row is a recategorization** of that row, never a new entry. Recategorizing permanently marks the row human-decided, which stops the AI bookkeeper from recategorizing it again; for a year-end reclass that is the desired state. Some rows belong to a feature and refuse this: a deposit linked to an invoice, an asset's purchase or sale, and entries the app booked itself. Change those through the invoice or the asset, not around it.
 - **A confirmed duplicate is a soft delete** (restorable).
-- **A non-cash adjustment, which is most of them (depreciation, an accrual, a prepaid deferral), is a pair of offsetting entries in a manual account netting to exactly zero cash:** one leg categorized to the expense or income line, the offsetting leg to the balance-sheet category. Post each pair as one unit; batch writes report **partial success per row**, so verify both legs landed and remove the orphan if one failed, because a lone leg silently distorts profit.
-- Categories come from the app's chart of accounts, **fetched fresh in this phase.** Never invent one, and if the chart has no category for a leg (accumulated depreciation, an accrued liability), stop and ask; never park a leg in a lookalike category.
+- **An accrual or a prepaid deferral is one non-cash entry** dated the last day of the fiscal year: one line on the expense or income category, the other on the balance-sheet category. It posts whole or not at all, so there is no half-posted pair to clean up. Each entry needs at least one asset or liability line and uses each category once. Do not post these as offsetting transactions in a cash account: the app's dashboard and cash flow would count them as money that moved.
+- **An adjustment that needs an equity category** is refused as a non-cash entry. For those only (a distribution or shareholder reclass with no row to recategorize), post a pair of offsetting transactions in the app's Cash account, dated the last day of the fiscal year and netting to exactly zero. Batch writes report **partial success per row**, so verify both legs landed and remove the orphan if one failed, because a lone leg silently distorts the books.
+- **Depreciation is booked only from the app's asset schedule.** The depreciation and accumulated depreciation categories are reserved for it, and no other entry can use them. See the next section.
+- Categories come from the app's chart of accounts, **fetched fresh in this phase.** Never invent one, never use one marked reserved, and if the chart has no category for a leg (an accrued liability, a prepaid), stop and ask; never park a leg in a lookalike category.
+
+### Posting depreciation through the asset schedule
+
+The app works out each asset's depreciation itself: the standard MACRS percentages, with the half-year convention for most property. It does not apply Section 179, bonus depreciation, or the mid-quarter convention. It accepts only its own figure. So compare before booking anything, asset by asset, against the Phase 5 schedule:
+
+1. **Find each asset on the app's schedule.** One that is missing can be added only from its purchase transaction, and only if that purchase is in the books, large enough, and not in a closed period. Adding it moves the purchase to the asset's category and locks it, so it goes on the posting list like any other change. If the app asks when the business started, or for the income-tax year-end, ask the user; never infer it from the transactions.
+2. **Read what the app would book for the year,** including any earlier years it still owes. It books the oldest first.
+3. **Where the app's figure matches the workbook,** put it on the posting list.
+4. **Where it differs** (Section 179, bonus, the mid-quarter convention, or an opening basis the app does not know), do not book it. Give the CPA both figures and let them choose: book the app's amount and carry a known difference from the return, or leave that asset's depreciation in the workbook only.
+5. **An asset that cannot go on the schedule,** usually one bought before the client joined ReInvestWealth, stays in the workbook only.
+
+Whatever stays in the workbook only is listed in the handover with its amount, because next year's engagement will meet the Phase 3b gap again for exactly that much. **Never force the figure in through another expense category**: the books would show depreciation as something else, and the asset would keep its full cost. If the year is already locked, the app books it as a catch-up in the next open year instead, so say that this year's ledger will not tie for that amount.
 
 Then follow the same protocol as every writing skill here:
 
-1. **Plan.** Build the posting list from the finalized adjusting entries, one row per entry: date (the last day of the fiscal year), account, name, category, amount, and its working-paper reference. Name each entry with the prefix `YEAR-END ADJ`, the working-paper reference, and the fiscal year, and put the one-line rationale from the working papers in the note. Any accrual a future payment must clear gets the clearing instruction in the note: the expected payment and the exact category it must receive, so the balance nets to zero instead of the payment being expensed a second time.
+1. **Plan.** Build the posting list from the finalized adjusting entries, one row per line of each entry: date (the last day of the fiscal year), name, category, debit or credit, the account if it is a cash transaction, and its working-paper reference. The asset schedule names its own entries. Name every other entry with the prefix `YEAR-END ADJ`, the working-paper reference, and the fiscal year, and put the one-line rationale from the working papers in the note. Any accrual a future payment must clear gets the clearing instruction in the note: the expected payment and the exact category it must receive, so the balance nets to zero instead of the payment being expensed a second time.
 2. **Review.** Show the full posting list to the user.
 3. **Approve.** Wait for explicit approval of that exact list. **Never apply in the same turn as you plan.** Any edit after approval means a new review and a new approval.
-4. **Apply.** In batches (up to 250 rows per call), each offsetting pair as one verified unit. **Never blind-retry a create**: writes apply on the first call with no idempotency layer, so a retry can double-post. The app enforces its own period lock server-side (locked rows come back as per-row failures with reasons); treat that as a backstop, not the plan.
-5. **Verify.** Re-pull the ledger, rebuild the trial balance, and confirm it now ties to the workbook's adjusted trial balance line by line. Record what was posted, with references, in the Working Papers tab.
+4. **Apply.** In batches (up to 250 cash transactions or 50 non-cash entries per call), checking what was created and what failed after each one. **Never blind-retry a create**: writes apply on the first call with no idempotency layer, so a retry can double-post. The app enforces its own period lock server-side (locked entries come back as failures with reasons); treat that as a backstop, not the plan.
+5. **Verify.** Re-pull the ledger, rebuild the trial balance, and confirm it now ties to the workbook's adjusted trial balance line by line, apart from any depreciation deliberately left in the workbook. Check that the app's Balance Sheet, run from the first day of the books, still balances. Record what was posted, with references, in the Working Papers tab.
 
 Two cautions:
 
-- **Post only figures that are final.** Depreciation here carries open elections: if the return preparer later takes Section 179 or bonus differently than the schedule proposed, the posted entries need a follow-up adjustment, never an edit. Say so in the handover, and where an election materially swings the figure, consider holding this phase until the preparer has decided.
+- **Post only figures that are final.** Depreciation here carries open elections: if the return preparer later takes Section 179 or bonus differently than the schedule proposed, the app's booked depreciation cannot follow it. Any other posted entry can be corrected while its period is open, or adjusted afterwards. Say so in the handover, and where an election materially swings the figure, consider holding this phase until the preparer has decided.
 - **Never touch a filed or locked period** without explicit instruction from whoever is responsible for that filing.
 
 ---
@@ -281,6 +302,7 @@ Two cautions:
 - **IRS, not CRA.** Form 1120 or 1120-S, Schedule L, Form 4562. No GIFI, no T2, no GST or HST.
 - **Prove your totals against the app's Profit and Loss** before using any figure, and remember the app does not manage US sales tax.
 - **Audit trail is mandatory.** No untraceable numbers.
-- **Writes happen only in Phase 10**, plan-then-approve, after the statements are finalized. Everything before it is read-only, and posted entries are permanent.
+- **Never book the same thing twice.** Check the app's asset schedule and non-cash entries before proposing an adjustment.
+- **Writes happen only in Phase 10**, plan-then-approve, after the statements are finalized. Everything before it is read-only. Treat posted entries as permanent.
 - **Review-ready, not file-ready.** Output always carries the pending-CPA-review status and the no-assurance line.
 - **Keep client financials out of version control.**
