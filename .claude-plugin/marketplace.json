@@ -9,9 +9,9 @@
     {
       "name": "reinvestwealth-accounting",
       "source": "./plugins/reinvestwealth-accounting",
-      "displayName": "ReInvestWealth Accounting Skills",
-      "description": "Bookkeeping catch and correct, weekly brief, monthly health check, cash-flow forecast, financing package, year-end financials, monthly client review, AR and AP reconciliation, history migration, and bank transaction import skills for books kept in ReInvestWealth.",
-      "version": "0.6.1",
+      "displayName": "ReInvestWealth",
+      "description": "Bookkeeping catch and correct, weekly brief, monthly health check, cash-flow forecast, financing package, year-end financials, monthly client review, AR and AP reconciliation, and history migration skills for books kept in ReInvestWealth.",
+      "version": "0.6.2",
       "author": {
         "name": "ReInvestWealth",
         "url": "https://reinvestwealth.com"
@@ -27,6 +27,27 @@
         "cpa",
         "cash-flow",
         "gifi"
+      ]
+    },
+    {
+      "name": "reinvestwealth-bank-import",
+      "source": "./plugins/reinvestwealth-bank-import",
+      "displayName": "ReInvestWealth Bank Import",
+      "description": "Brings books kept in ReInvestWealth up to date with any bank or credit card by working in your own browser. You sign in yourself, and it adds only what you approve.",
+      "version": "0.1.0",
+      "author": {
+        "name": "ReInvestWealth",
+        "url": "https://reinvestwealth.com"
+      },
+      "homepage": "https://www.reinvestwealth.com/skills/bank-transaction-import",
+      "repository": "https://github.com/ReInvestWealth/accounting-skills",
+      "license": "MIT",
+      "category": "accounting",
+      "keywords": [
+        "accounting",
+        "bookkeeping",
+        "mcp",
+        "bank-import"
       ]
     }
   ]
