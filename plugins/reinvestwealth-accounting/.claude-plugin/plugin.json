@@ -2,12 +2,13 @@
   "name": "reinvestwealth-accounting",
   "displayName": "ReInvestWealth Accounting Skills",
   "description": "Bookkeeping catch and correct, weekly brief, monthly health check, cash-flow forecast, financing package, year-end financials, monthly client review, AR and AP reconciliation, history migration, and bank transaction import skills for books kept in ReInvestWealth.",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "author": {
     "name": "ReInvestWealth",
     "url": "https://reinvestwealth.com"
   },
   "homepage": "https://www.reinvestwealth.com/skills",
+  "privacyPolicyUrl": "https://www.reinvestwealth.com/privacy",
   "repository": "https://github.com/ReInvestWealth/accounting-skills",
   "license": "MIT",
   "keywords": [

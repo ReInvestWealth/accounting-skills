@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "reinvestwealth": {
+      "type": "http",
+      "url": "https://api.reinvestwealth.com/mcp"
+    }
+  }
+}

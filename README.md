@@ -24,7 +24,9 @@ MIT licensed. Fork them, change them, use them on your own clients.
 
 ## What you need
 
-These skills read and write your books through the **ReInvestWealth accounting MCP server**, which connects your books to your own Claude or Codex account. It is in early access: [join the waitlist](https://reinvestwealth.com/mcp-server-for-accounting).
+These skills read and write your books through the **ReInvestWealth accounting MCP server**, which connects your books to your own Claude, ChatGPT or Codex account. It is open to everyone: [connect your books](https://www.reinvestwealth.com/mcp-server-for-accounting).
+
+The Claude plugin includes this connector: after installing, connect it and sign in to ReInvestWealth. If you load a skill on its own, connect the server yourself.
 
 Without the MCP server connected, a skill will load and then tell you it has no data to work with.
 
