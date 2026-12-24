@@ -1,0 +1,20 @@
+{
+  "name": "reinvestwealth-bank-import",
+  "displayName": "ReInvestWealth Bank Import",
+  "description": "Brings books kept in ReInvestWealth up to date with any bank or credit card by working in your own browser. You sign in yourself, and it adds only what you approve.",
+  "version": "0.1.0",
+  "author": {
+    "name": "ReInvestWealth",
+    "url": "https://reinvestwealth.com"
+  },
+  "homepage": "https://www.reinvestwealth.com/skills/bank-transaction-import",
+  "privacyPolicyUrl": "https://www.reinvestwealth.com/privacy",
+  "repository": "https://github.com/ReInvestWealth/accounting-skills",
+  "license": "MIT",
+  "keywords": [
+    "accounting",
+    "bookkeeping",
+    "mcp",
+    "bank-import"
+  ]
+}

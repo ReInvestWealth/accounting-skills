@@ -26,7 +26,7 @@ MIT licensed. Fork them, change them, use them on your own clients.
 
 These skills read and write your books through the **ReInvestWealth accounting MCP server**, which connects your books to your own Claude, ChatGPT or Codex account. It is open to everyone: [connect your books](https://www.reinvestwealth.com/mcp-server-for-accounting).
 
-The Claude plugin includes this connector: after installing, connect it and sign in to ReInvestWealth. If you load a skill on its own, connect the server yourself.
+Both Claude plugins include this connector: after installing, connect it and sign in to ReInvestWealth. If you load a skill on its own, connect the server yourself.
 
 Without the MCP server connected, a skill will load and then tell you it has no data to work with.
 
@@ -39,7 +39,10 @@ The year-end pair is country specific: `riw-prepare-financials-ca` is built arou
 ```
 /plugin marketplace add ReInvestWealth/accounting-skills
 /plugin install reinvestwealth-accounting@reinvestwealth
+/plugin install reinvestwealth-bank-import@reinvestwealth
 ```
+
+The first plugin has every skill except `riw-bank-transaction-import`. That one is in the second plugin, because it works in your own signed-in browser and Claude's plugin directory does not list skills that do. Install it only if you want it.
 
 Then invoke one directly with `/riw-monday-brief`, or just ask for what you want and Claude picks the right skill.
 
